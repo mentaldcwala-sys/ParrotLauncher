@@ -6,44 +6,44 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - name: Install Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android
-        uses: android-actions/setup-android@v4
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Setup Gradle
+      - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract ZIP
-        run: unzip -o ParrotLauncher-Easy-Upload.zip -d source
+      - name: Find and extract project
+        run: |
+          mkdir source
+          unzip -o ParrotLauncher-Easy-Upload.zip -d source
+          echo "PROJECT FILES:"
+          find source -name settings.gradle -o -name settings.gradle.kts
 
       - name: Build APK
-        working-directory: source/ParrotLauncher-Mobile-Upload
-        run: gradle assembleDebug
+        run: |
+          PROJECT=$(dirname "$(find source -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
+          cd "$PROJECT"
+          gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ParrotLauncher-APK
-          path: source/ParrotLauncher-Mobile-Upload/app/build/outputs/apk/debug/app-debug.apk
+          path: source/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
